@@ -1,0 +1,508 @@
+@model IEnumerable<AkilliSinifWebApp.Models.VwSinifOlcumRaporu>
+
+@{
+    ViewData["Title"] = "Sınıf Ölçüm Paneli";
+    
+    // Sınıflara göre sadece en güncel kaydı gruplayarak al (En güncel olanlar ilk listeleniyor zaten Controller'da OrderByDescending yapıldı)
+    var guncelKayıtlar = Model != null 
+        ? Model.GroupBy(x => x.SinifAdi).Select(g => g.First()).ToList() 
+        : new List<AkilliSinifWebApp.Models.VwSinifOlcumRaporu>();
+
+    // Her sınıf için son ölçüm geçmişini grafikte göstermek üzere Json formatında hazırla (son 10 veri)
+    var sinifGecmisVerileri = new Dictionary<string, object>();
+    if (Model != null)
+    {
+        var grouped = Model.GroupBy(x => x.SinifAdi);
+        foreach(var group in grouped)
+        {
+            var history = group.OrderBy(x => x.KayitZamani).TakeLast(10).ToList();
+            var co2data = history.Select(x => x.Co2Degeri).ToList();
+            var tempdata = history.Select(x => x.Sicaklik).ToList();
+            var labels = history.Select(x => x.KayitZamani?.ToString("HH:mm") ?? "").ToList();
+            sinifGecmisVerileri[group.Key] = new { Labels = labels, Co2 = co2data, Temp = tempdata };
+        }
+    }
+}
+
+<div class="container mt-5">
+    <div class="row mb-5 align-items-center">
+        <div class="col-md-8 text-md-start text-center mb-3 mb-md-0">
+            <h1 class="display-4 fw-bolder text-white mb-2" style="text-shadow: 0 4px 6px rgba(0,0,0,0.3); font-weight: 800 !important;">
+                <i class="bi bi-display me-3 text-info"></i>Akıllı Sınıf Paneli
+            </h1>
+            <p class="text-light fs-5 opacity-75 mb-0" style="font-weight: 300;">Anlık Sınıf Durumları ve Ölçüm Geçmişi</p>
+        </div>
+        <div class="col-md-4 text-md-end text-center">
+            <a href="/Home/Ekle" class="btn btn-info btn-lg shadow-lg rounded-pill px-5 fw-bold text-dark glow-btn mb-2" style="background: linear-gradient(135deg, #0dcaf0, #0aa1c0); border: none;">
+                <i class="bi bi-plus-circle-fill me-2"></i>YENİ ÖLÇÜM
+            </a>
+        </div>
+    </div>
+
+    <!-- SIRALAMA SEÇENEKLERİ -->
+    <div class="card glass-card border-0 rounded-4 overflow-hidden mb-5 p-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between">
+            <span class="text-white fw-bold mb-2 mb-md-0 me-3"><i class="bi bi-sort-down me-2 text-warning"></i>Sıralama Seçeneği:</span>
+            <div class="btn-group" role="group">
+                <a href="/Home/Index?sortOrder=tarih" class="btn btn-outline-light @(ViewData["CurrentSort"]?.ToString() == "tarih" || ViewData["CurrentSort"] == null ? "active bg-light text-dark fw-bold" : "")">
+                    <i class="bi bi-clock-history me-1"></i>En Yeni
+                </a>
+                <a href="/Home/Index?sortOrder=co2" class="btn btn-outline-light @(ViewData["CurrentSort"]?.ToString() == "co2" ? "active bg-light text-dark fw-bold" : "")">
+                    <i class="bi bi-cloud-haze2 me-1"></i>En Yüksek CO2
+                </a>
+                <a href="/Home/Index?sortOrder=sicaklik" class="btn btn-outline-light @(ViewData["CurrentSort"]?.ToString() == "sicaklik" ? "active bg-light text-dark fw-bold" : "")">
+                    <i class="bi bi-thermometer-half me-1"></i>En Sıcak
+                </a>
+                <a href="/Home/Index?sortOrder=nem" class="btn btn-outline-light @(ViewData["CurrentSort"]?.ToString() == "nem" ? "active bg-light text-dark fw-bold" : "")">
+                    <i class="bi bi-droplet me-1"></i>En Nemli
+                </a>
+                <a href="/Home/Index?sortOrder=isik" class="btn btn-outline-light @(ViewData["CurrentSort"]?.ToString() == "isik" ? "active bg-light text-dark fw-bold" : "")">
+                    <i class="bi bi-brightness-high me-1"></i>En Aydınlık
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- GÜNCEL DURUM KARTLARI -->
+    <h3 class="fw-bold mb-4 text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.3);"><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Anlık Sınıf Durumları</h3>
+    
+    <div class="row mb-5 g-4">
+        @if (guncelKayıtlar.Any())
+        {
+            foreach (var sinif in guncelKayıtlar)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card glass-card h-100 border-0 rounded-4 overflow-hidden position-relative p-1" data-tilt data-tilt-max="5" data-tilt-speed="400" data-tilt-glare="true" data-tilt-max-glare="0.2" style="transform-style: preserve-3d;">
+                        <div class="card-body p-4" style="transform: translateZ(30px);">
+                            
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h4 class="card-title fw-bold mb-1">
+                                        <i class="bi bi-door-open me-2 text-info"></i>@sinif.SinifAdi
+                                    </h4>
+                                    <div class="d-flex align-items-center gap-2 mt-2">
+                                        <span class="badge glass-badge rounded-pill fw-light">@sinif.SensorTipi</span>
+                                        <!-- HAVA KALİTESİ ROZETİ -->
+                                        @if(sinif.Co2Degeri > 1000 || sinif.Sicaklik > 26 || sinif.Sicaklik < 18) {
+                                            <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill border border-warning border-opacity-50 pulse-warning" title="Hava Kalitesi Düşük">
+                                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Kalite Düşük
+                                            </span>
+                                        } else {
+                                            <span class="badge bg-success bg-opacity-25 text-success rounded-pill border border-success border-opacity-50" title="Hava Kalitesi İyi">
+                                                <i class="bi bi-emoji-smile-fill me-1"></i> Kalite İyi
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    @if (sinif.SinifDurumu == "Dolu")
+                                    {
+                                        <span class="badge text-success bg-success bg-opacity-25 rounded-pill px-3 py-2 border border-success border-opacity-50">
+                                            <span class="pulse-dot bg-success me-1" style="width:8px; height:8px;"></span> Dolu
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-white-50 bg-secondary bg-opacity-25 rounded-pill px-3 py-2 border border-secondary border-opacity-50">
+                                            <i class="bi bi-dash-circle me-1"></i> Boş
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                            
+                            <div class="row bg-black bg-opacity-10 rounded-3 p-3 mt-4 text-center position-relative shadow-inner">
+                                <div class="col-6 border-end border-light border-opacity-10 mb-3 position-relative">
+                                    <p class="text-white-50 mb-1 fs-6 fw-light"><i class="bi bi-thermometer-half text-info me-1"></i>Sıcaklık</p>
+                                    <div class="d-flex justify-content-center align-items-center">
+                                        <h5 class="mb-0 fw-bold @(sinif.Sicaklik > 25 ? "text-danger" : "text-white") fs-3">
+                                            @sinif.Sicaklik<small class="fs-6 fw-normal text-white-50">°C</small>
+                                        </h5>
+                                    </div>
+                                    <!-- Mini Progress Bar Altı -->
+                                    <div class="progress mt-2 mx-auto" style="height: 4px; width: 60%; background: rgba(255,255,255,0.1); border-radius: 2px;">
+                                        @{ var tempPercent = Math.Min(100, Math.Max(0, ((sinif.Sicaklik ?? 0) - 10) * 4)); }
+                                        <div class="progress-bar @(sinif.Sicaklik > 25 ? "bg-danger" : "bg-info")" role="progressbar" style="width: @(tempPercent)%;" aria-valuenow="@tempPercent" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 mb-3 position-relative">
+                                    <p class="text-white-50 mb-1 fs-6 fw-light"><i class="bi bi-cloud-haze2 text-warning me-1"></i>CO2</p>
+                                    <div class="d-flex justify-content-center align-items-center">
+                                        <h5 class="mb-0 fw-bold @(sinif.Co2Degeri > 1000 ? "text-warning" : "text-white") fs-3">
+                                            @sinif.Co2Degeri<small class="fs-6 fw-normal text-white-50"> ppm</small>
+                                        </h5>
+                                    </div>
+                                    <!-- Mini Progress Bar Altı -->
+                                    <div class="progress mt-2 mx-auto" style="height: 4px; width: 60%; background: rgba(255,255,255,0.1); border-radius: 2px;">
+                                        @{ var co2Percent = Math.Min(100, Math.Max(0, (sinif.Co2Degeri ?? 0) / 20.0)); }
+                                        <div class="progress-bar @(sinif.Co2Degeri > 1000 ? "bg-warning" : "bg-success")" role="progressbar" style="width: @(co2Percent)%;" aria-valuenow="@co2Percent" aria-valuemin="0" aria-valuemax="2000"></div>
+                                    </div>
+                                </div>
+                                <div class="col-6 border-end border-light border-opacity-10 border-top pt-3">
+                                    <p class="text-white-50 mb-1 fs-6 fw-light"><i class="bi bi-droplet text-primary me-1"></i>Nem</p>
+                                    <h5 class="mb-0 fw-bold text-white fs-4">
+                                        @(sinif.Nem.HasValue ? sinif.Nem.ToString() : "-")<small class="fs-6 fw-normal text-white-50">%</small>
+                                    </h5>
+                                </div>
+                                <div class="col-6 border-top pt-3">
+                                    <p class="text-white-50 mb-1 fs-6 fw-light"><i class="bi bi-brightness-high text-warning me-1"></i>Işık</p>
+                                    <h5 class="mb-0 fw-bold text-white fs-4">
+                                        @(sinif.IsikOrani.HasValue ? sinif.IsikOrani.ToString() : "-")<small class="fs-6 fw-normal text-white-50"> lx</small>
+                                    </h5>
+                                </div>
+                            </div>
+                            
+                            <!-- SPARKLINE CHART ALANI -->
+                            <div class="mt-4 pt-2 border-top border-light border-opacity-10 position-relative" style="height: 60px;">
+                                <canvas id="chart-@sinif.SinifAdi.Replace(" ", "")" class="w-100 h-100"></canvas>
+                            </div>
+
+                            <div class="mt-3 text-end">
+                                <small class="text-white-50 fw-light" style="font-size: 0.75rem;">
+                                    <i class="bi bi-clock-history me-1"></i> Son Güncelleme: @(sinif.KayitZamani.HasValue ? sinif.KayitZamani.Value.ToString("dd MMM HH:mm") : "-")
+                                </small>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-inbox fs-1 d-block mb-3 text-white-50"></i>
+                <p class="text-white-50">Henüz ölçüm verisi bulunmamaktadır.</p>
+            </div>
+        }
+    </div>
+
+    <!-- GEÇMİŞ TABLOSU -->
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 mt-5">
+        <h3 class="fw-bold text-white mb-3 mb-md-0" style="text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
+            <i class="bi bi-journal-text text-info me-2"></i>Tüm Ölçüm Geçmişi
+        </h3>
+        <div class="d-flex gap-3 align-items-center">
+            <div class="input-group" style="width: 250px;">
+                <span class="input-group-text glass-search border-end-0 bg-transparent text-white-50"><i class="bi bi-search"></i></span>
+                <input type="text" id="tableSearch" class="form-control glass-search border-start-0 ps-0" placeholder="Sınıf veya durum ara..." onkeyup="filterTable()">
+            </div>
+            <button onclick="exportTableToCSV('Sinif_Olcum_Gecmisi.csv')" class="btn btn-outline-light rounded-pill px-4 d-flex align-items-center glow-btn" style="backdrop-filter: blur(5px);">
+                <i class="bi bi-file-earmark-excel-fill text-success fs-5 me-2"></i> CSV İndir
+            </button>
+        </div>
+    </div>
+
+    <div class="card glass-card border-0 rounded-4 overflow-hidden mb-5">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-borderless table-hover align-middle mb-0 custom-table">
+                    <thead>
+                        <tr class="glass-header text-white-50 text-uppercase letter-spacing-1" style="font-size: 0.8rem; font-weight: 500;">
+                            <th scope="col" class="py-4 px-3">Tarih / Saat</th>
+                            <th scope="col" class="py-4 px-3">Sınıf Adı</th>
+                            <th scope="col" class="py-4 px-3">Sıcaklık</th>
+                            <th scope="col" class="py-4 px-3">CO2</th>
+                            <th scope="col" class="py-4 px-3">Nem</th>
+                            <th scope="col" class="py-4 px-3">Işık</th>
+                            <th scope="col" class="py-4 px-3">Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-white">
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr class="table-row-hover" style="font-weight: 300;">
+                                    <td class="py-3 px-3 text-white-50" style="font-size: 0.85rem;">
+                                        <i class="bi bi-clock me-1"></i>
+                                        @(item.KayitZamani.HasValue ? item.KayitZamani.Value.ToString("dd.MM.yy HH:mm") : "-")
+                                    </td>
+                                    <td class="py-3 px-3 fw-medium text-white fs-6">
+                                        @item.SinifAdi
+                                    </td>
+                                    <td class="py-3 px-3 fs-6">
+                                        @if (item.Sicaklik.HasValue)
+                                        {
+                                            <span class="@(item.Sicaklik > 25 ? "text-danger fw-medium" : "")">@item.Sicaklik°C</span>
+                                        }
+                                        else { <span class="text-muted">-</span> }
+                                    </td>
+                                    <td class="py-3 px-3 fs-6">
+                                        @if (item.Co2Degeri.HasValue)
+                                        {
+                                            <span class="@(item.Co2Degeri > 1000 ? "text-warning fw-medium" : "")">
+                                                @item.Co2Degeri <small class="text-white-50" style="font-size: 0.7rem;">ppm</small>
+                                            </span>
+                                        }
+                                        else { <span class="text-muted">-</span> }
+                                    </td>
+                                    <td class="py-3 px-3 fs-6">
+                                        @(item.Nem.HasValue ? item.Nem.ToString() + "%" : "-")
+                                    </td>
+                                    <td class="py-3 px-3 fs-6">
+                                        @(item.IsikOrani.HasValue ? item.IsikOrani.ToString() + " lx" : "-")
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        @if (item.SinifDurumu == "Dolu")
+                                        {
+                                            <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-3 py-1 fw-normal border border-success border-opacity-25">Dolu</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary bg-opacity-25 text-white-50 rounded-pill px-3 py-1 fw-normal border border-secondary border-opacity-25">Boş</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">Kayıtlı ölçüm verisi bulunamadı.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // CSS animasyon için gerekli class (Eğer isterseniz Layout CSS'ine de taşıyabilirsiniz)
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .pulse-warning {
+                animation: pWarning 2s infinite;
+            }
+            @@keyframes pWarning {
+                0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7); }
+                70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+            }
+            .shadow-inner {
+                box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+            }
+            /* Table Search Box Style */
+            .glass-search {
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                color: white;
+            }
+            .glass-search:focus {
+                background: rgba(255, 255, 255, 0.1);
+                border-color: #0dcaf0;
+                color: white;
+                box-shadow: 0 0 10px rgba(13, 202, 240, 0.3);
+            }
+            body.light-theme .glass-search {
+                background: rgba(255, 255, 255, 0.7);
+                border: 1px solid rgba(0, 0, 0, 0.1);
+                color: #000;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // --- BİLDİRİM ÇANI SİSTEMİ ---
+        document.addEventListener('DOMContentLoaded', function() {
+            var guncelKayitlar = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(guncelKayıtlar));
+            var notificationDot = document.querySelector('.notification-dot');
+            var notificationList = document.getElementById('notificationList');
+            var warnings = [];
+
+            guncelKayitlar.forEach(function(sinif) {
+                if(sinif.Co2Degeri > 1000) {
+                    warnings.push('<span class="dropdown-item text-white small"><i class="bi bi-exclamation-circle text-warning me-2"></i><b>' + sinif.SinifAdi + '</b>: CO2 seviyesi yüksek (' + sinif.Co2Degeri + ' ppm)! Havalandırma önerilir.</span>');
+                }
+                if(sinif.Sicaklik > 26 || sinif.Sicaklik < 18) {
+                    var sicaklikDurum = sinif.Sicaklik > 26 ? "yüksek" : "düşük";
+                    warnings.push('<span class="dropdown-item text-white small"><i class="bi bi-thermometer-high text-danger me-2"></i><b>' + sinif.SinifAdi + '</b>: Sıcaklık (' + sinif.Sicaklik + '°C) ' + sicaklikDurum + '. HVAC kontrol edilmeli.</span>');
+                }
+            });
+
+            if(warnings.length > 0) {
+                notificationDot.classList.remove('d-none');
+                notificationList.innerHTML = warnings.join('<li><hr class="dropdown-divider border-light border-opacity-10"></li>');
+            } else {
+                notificationDot.classList.add('d-none');
+                notificationList.innerHTML = '<li><span class="dropdown-item text-white-50 small text-center"><i class="bi bi-check-circle me-1 text-success"></i>Tüm sınıflar normal değerlerde.</span></li>';
+            }
+            
+            // Notification hover effect in light theme
+            if(document.body.classList.contains('light-theme')){
+                document.querySelectorAll('#notificationList .dropdown-item').forEach(el => {
+                    el.classList.remove('text-white', 'text-white-50');
+                    el.classList.add('text-dark');
+                });
+            }
+        });
+
+        // --- MİNİ GRFİKLER (CHART.JS) ---
+        var chartDataJson = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sinifGecmisVerileri));
+        var chartInstances = {};
+
+        function initCharts() {
+            Chart.defaults.color = 'rgba(255, 255, 255, 0.5)';
+            Chart.defaults.font.family = "'Outfit', sans-serif";
+
+            Object.keys(chartDataJson).forEach(function(sinifAdi) {
+                var canvasId = 'chart-' + sinifAdi.replace(/\s+/g, '');
+                var ctx = document.getElementById(canvasId);
+                
+                if (!ctx) return;
+                
+                var data = chartDataJson[sinifAdi];
+                
+                chartInstances[canvasId] = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.Labels,
+                        datasets: [{
+                            label: 'CO2 (ppm)',
+                            data: data.Co2,
+                            borderColor: '#0dcaf0',
+                            backgroundColor: 'rgba(13, 202, 240, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(0,0,0,0.8)',
+                                titleColor: '#fff',
+                                bodyColor: '#fff',
+                                padding: 8,
+                                displayColors: false,
+                                callbacks: {
+                                    label: function(context) { return context.parsed.y + ' ppm'; }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { display: false },
+                            y: { display: false, min: 400 } // CO2 genelde 400'den başlar
+                        },
+                        interaction: { mode: 'index', intersect: false }
+                    }
+                });
+            });
+        }
+
+        // Temaya göre grafikleri güncelleme fonksiyonu (Layout'tan çağrılır)
+        window.updateChartsTheme = function(isLight) {
+            Object.values(chartInstances).forEach(function(chart) {
+                if(isLight) {
+                    chart.data.datasets[0].borderColor = '#0284c7'; // Koyu mavi
+                    chart.data.datasets[0].backgroundColor = 'rgba(2, 132, 199, 0.1)';
+                    chart.options.plugins.tooltip.backgroundColor = 'rgba(255,255,255,0.9)';
+                    chart.options.plugins.tooltip.titleColor = '#000';
+                    chart.options.plugins.tooltip.bodyColor = '#000';
+                } else {
+                    chart.data.datasets[0].borderColor = '#0dcaf0'; // Cyan
+                    chart.data.datasets[0].backgroundColor = 'rgba(13, 202, 240, 0.1)';
+                    chart.options.plugins.tooltip.backgroundColor = 'rgba(0,0,0,0.8)';
+                    chart.options.plugins.tooltip.titleColor = '#fff';
+                    chart.options.plugins.tooltip.bodyColor = '#fff';
+                }
+                chart.update();
+            });
+            
+            // Ayrıca bildirim dropdowndaki yazıları düzelt
+            var items = document.querySelectorAll('#notificationList .dropdown-item');
+            if(isLight) {
+                items.forEach(el => {
+                    el.classList.remove('text-white', 'text-white-50');
+                    el.classList.add('text-dark');
+                });
+            } else {
+                items.forEach(el => {
+                    el.classList.remove('text-dark');
+                    if(el.textContent.includes('normal')) el.classList.add('text-white-50');
+                    else el.classList.add('text-white');
+                });
+            }
+        };
+
+        // DOM yüklendiğinde grafikleri çizizdir
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() { // küçük bir gecikme canvalar dolsun
+                initCharts();
+                // İlk yüklemede aydınlık tema varsa grafikleri uyarla
+                if(document.body.classList.contains('light-theme')) {
+                    window.updateChartsTheme(true);
+                }
+            }, 100);
+        });
+
+        // --- TABLO ARAMA (LIVE SEARCH) ---
+        function filterTable() {
+            var input, filter, table, tr, td, i, j, txtValue;
+            input = document.getElementById("tableSearch");
+            filter = input.value.toUpperCase();
+            table = document.querySelector(".custom-table tbody");
+            tr = table.getElementsByTagName("tr");
+
+            for (i = 0; i < tr.length; i++) {
+                if(tr[i].getElementsByTagName("td").length > 1) { // Boş veri satırını atla
+                    var rowContainsFilter = false;
+                    var tds = tr[i].getElementsByTagName("td");
+                    for (j = 0; j < tds.length; j++) {
+                        if (tds[j]) {
+                            txtValue = tds[j].textContent || tds[j].innerText;
+                            if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                                rowContainsFilter = true;
+                                break;
+                            }
+                        }
+                    }
+                    tr[i].style.display = rowContainsFilter ? "" : "none";
+                }
+            }
+        }
+
+        // --- CSV DIŞA AKTAR (EXPORT TO CSV) ---
+        function downloadCSV(csv, filename) {
+            var csvFile;
+            var downloadLink;
+             // Türkçe karakter sorunu için BOM ekle
+            var BOM = "\uFEFF";
+            csvFile = new Blob([BOM + csv], {type: "text/csv;charset=utf-8;"});
+            downloadLink = document.createElement("a");
+            downloadLink.download = filename;
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.style.display = "none";
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+        function exportTableToCSV(filename) {
+            var csv = [];
+            var rows = document.querySelectorAll(".custom-table tr");
+            
+            for (var i = 0; i < rows.length; i++) {
+                var row = [], cols = rows[i].querySelectorAll("td, th");
+                // Tabloda arama sonucu gizlenmiş satırları indirme
+                if(rows[i].style.display !== 'none') {
+                    for (var j = 0; j < cols.length; j++) {
+                        // Hücre içi texti alıp, yeni satırları ve gereksiz boşlukları sil (temizle)
+                        var data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, " ").trim();
+                        // İçinde virgül veya çift tırnak varsa Excel için tırnak içine al
+                        data = '"' + data.replace(/"/g, '""') + '"';
+                        row.push(data);
+                    }
+                    csv.push(row.join(","));
+                }
+            }
+            downloadCSV(csv.join("\n"), filename);
+        }
+    </script>
+}

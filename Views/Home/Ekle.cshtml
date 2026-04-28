@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Yeni Ölçüm Ekle";
+}
+
+<div class="container mt-5">
+    <div class="row pt-4 pb-5 justify-content-center">
+        <div class="col-lg-6 col-md-8 col-sm-10">
+            <div class="card glass-card text-white border-0 rounded-4 overflow-hidden">
+                <div class="card-header border-bottom border-light border-opacity-10 py-4 text-center glass-header">
+                    <h2 class="mb-0 fw-bold letter-spacing-1 text-white"><i class="bi bi-hdd-network me-2 text-info"></i>Veri Girişi</h2>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <form asp-action="Ekle" method="post">
+                        
+                        <!-- Sensör Seçimi -->
+                        <div class="mb-4 text-start">
+                            <label for="SensorID" class="form-label text-info fw-semibold mb-2"><i class="bi bi-cpu me-2"></i>Sensör Tipi</label>
+                            <select class="form-select glass-input text-white border-0 shadow-sm py-3 px-4 rounded-3" id="SensorID" name="SensorID" required>
+                                <option value="" selected disabled>Lütfen listeden sensör seçiniz...</option>
+                                <option value="1">101 Nolu Sınıf - Sıcaklık Sensörü</option>
+                                <option value="2">102 Nolu Sınıf - CO2 Sensörü</option>
+                                <option value="3">103 Nolu Sınıf - Hareket Sensörü</option>
+                                <option value="4">Kütüphane - Kapsamlı Sensör Node</option>
+                                <option value="5">Toplantı Odası - Kapsamlı Sensör Node</option>
+                                <option value="6">Makine Lab - Kapsamlı Sensör Node</option>
+                            </select>
+                        </div>
+
+                        <!-- Sıcaklık -->
+                        <div class="mb-4 text-start">
+                            <label for="Sicaklik" class="form-label text-info fw-semibold mb-2"><i class="bi bi-thermometer-sun me-2"></i>Sıcaklık Değeri (°C)</label>
+                            <input type="number" step="0.1" class="form-control glass-input text-white border-0 shadow-sm py-3 px-4 rounded-3" id="Sicaklik" name="Sicaklik" placeholder="Örn: 24.5" required>
+                        </div>
+
+                        <!-- CO2 Değeri -->
+                        <div class="mb-4 text-start">
+                            <label for="CO2_Degeri" class="form-label text-info fw-semibold mb-2"><i class="bi bi-cloud-haze2 me-2"></i>CO2 Hava Kalitesi (ppm)</label>
+                            <input type="number" class="form-control glass-input text-white border-0 shadow-sm py-3 px-4 rounded-3" id="CO2_Degeri" name="CO2_Degeri" placeholder="Örn: 850" required>
+                        </div>
+
+                        <!-- Nem Değeri -->
+                        <div class="mb-4 text-start">
+                            <label for="Nem" class="form-label text-info fw-semibold mb-2"><i class="bi bi-droplet me-2"></i>Nem (%)</label>
+                            <input type="number" step="0.1" class="form-control glass-input text-white border-0 shadow-sm py-3 px-4 rounded-3" id="Nem" name="Nem" placeholder="Örn: 45.2">
+                        </div>
+
+                        <!-- Işık Oranı Değeri -->
+                        <div class="mb-4 text-start">
+                            <label for="IsikOrani" class="form-label text-info fw-semibold mb-2"><i class="bi bi-brightness-high me-2"></i>Işık Şiddeti (lx)</label>
+                            <input type="number" class="form-control glass-input text-white border-0 shadow-sm py-3 px-4 rounded-3" id="IsikOrani" name="IsikOrani" placeholder="Örn: 300">
+                        </div>
+
+                        <!-- Doluluk Durumu (Switch) -->
+                        <div class="mb-5 pt-3 text-start">
+                            <label class="form-label text-info fw-semibold mb-3 d-block"><i class="bi bi-people-fill me-2"></i>Sınıf Doluluk Durumu</label>
+                            <div class="form-check form-switch ps-0 d-flex align-items-center justify-content-between p-4 glass-input rounded-4 shadow-sm border-0">
+                                <label class="form-check-label text-white fw-bold mb-0 ms-2 fs-5" for="DolulukDurumu">
+                                    Sınıfta şu anda öğrenci var mı?
+                                </label>
+                                <input class="form-check-input fs-2 m-0 border-0 bg-secondary bg-opacity-50 custom-switch" type="checkbox" id="DolulukDurumu" name="DolulukDurumu" value="true">
+                            </div>
+                        </div>
+
+                        <!-- Butonlar -->
+                        <div class="d-grid gap-3 d-md-flex justify-content-md-end mt-4">
+                            <a href="/Home/Index" class="btn btn-outline-light btn-lg px-4 rounded-pill glass-btn">
+                                <i class="bi bi-x-circle me-1"></i>Vazgeç
+                            </a>
+                            <button type="submit" class="btn btn-info btn-lg px-5 rounded-pill shadow fw-bold text-dark glow-btn">
+                                KAYDET <i class="bi bi-check2-circle ms-1"></i>
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

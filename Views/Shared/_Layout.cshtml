@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - AkilliSinifWebApp</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/AkilliSinifWebApp.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #051024 0%, #0d2754 50%, #15418c 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --font-outfit: 'Outfit', sans-serif;
+            --text-main: #fff;
+        }
+        
+        body.theme-bg {
+            background: var(--primary-gradient);
+            background-attachment: fixed;
+            min-height: 100vh;
+            font-family: var(--font-outfit);
+            color: var(--text-main);
+            transition: background 0.6s ease, color 0.6s ease;
+        }
+
+        /* LIGHT THEME OVERRIDES */
+        body.light-theme {
+            --primary-gradient: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 50%, #cbd5e1 100%);
+            --glass-bg: rgba(255, 255, 255, 0.6);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --text-main: #0f172a;
+        }
+
+        body.light-theme .text-white, 
+        body.light-theme .text-light {
+            color: #0f172a !important;
+            text-shadow: none !important;
+        }
+        
+        body.light-theme .text-white-50 {
+            color: #475569 !important;
+            text-shadow: none !important;
+        }
+
+        body.light-theme .glass-navbar,
+        body.light-theme .glass-footer {
+            background: rgba(255, 255, 255, 0.7) !important;
+            border-color: var(--glass-border) !important;
+        }
+        
+        body.light-theme .navbar-brand i { color: #0284c7 !important; }
+        body.light-theme .nav-link { color: #334155 !important; font-weight: 500; }
+        body.light-theme .nav-link:hover { color: #0f172a !important; }
+        
+        body.light-theme .glass-card {
+            background: rgba(255, 255, 255, 0.55) !important;
+            border-color: rgba(255, 255, 255, 1) !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05) !important;
+            color: #0f172a !important;
+        }
+        
+        body.light-theme .glass-header {
+            background: rgba(255, 255, 255, 0.5) !important;
+        }
+        
+        body.light-theme .custom-table th,
+        body.light-theme .custom-table td {
+            color: #1e293b !important;
+            border-color: rgba(0, 0, 0, 0.05) !important;
+            text-shadow: none !important;
+        }
+
+        body.light-theme .table-row-hover:hover {
+            background-color: rgba(255, 255, 255, 0.8) !important;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        body.light-theme .icon-circle {
+            background: rgba(255, 255, 255, 0.8) !important;
+            border-color: rgba(0, 0, 0, 0.1) !important;
+            color: #0284c7 !important;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        
+        body.light-theme .glass-badge {
+            background: rgba(255, 255, 255, 0.8) !important;
+            border-color: rgba(0, 0, 0, 0.1) !important;
+            color: #0f172a !important;
+            font-weight: 500;
+        }
+
+        body.light-theme h1, body.light-theme h2, body.light-theme h3, body.light-theme h4, body.light-theme h5, body.light-theme p, body.light-theme span, body.light-theme div:not(.pulse-dot) {
+            text-shadow: none !important;
+        }
+
+        /* Glassmorphism Classes */
+        .glass-navbar {
+            background: rgba(5, 16, 36, 0.8) !important;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border) !important;
+        }
+
+        .glass-footer {
+            background: rgba(5, 16, 36, 0.7) !important;
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--glass-border) !important;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03) !important;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5) !important;
+            border-radius: 1.5rem !important;
+            color: #fff !important;
+        }
+
+        .glass-header {
+            background: rgba(0, 0, 0, 0.25) !important;
+            border-bottom: 1px solid var(--glass-border) !important;
+        }
+
+        /* Table Resets for Glass Theme */
+        .table {
+            --bs-table-bg: transparent;
+            --bs-table-color: #fff;
+            --bs-table-hover-bg: rgba(255,255,255,0.05);
+            --bs-table-hover-color: #fff;
+            --bs-table-striped-bg: rgba(255,255,255,0.02);
+            --bs-table-striped-color: #fff;
+            color: var(--bs-table-color) !important;
+        }
+
+        .custom-table th {
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-bottom: 1px solid var(--glass-border) !important;
+            color: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .custom-table td {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+            vertical-align: middle;
+            color: #fff !important;
+        }
+
+        .table-row-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .table-row-hover:hover {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            transform: scale(1.005);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+
+        /* Buttons & Badges */
+        .icon-circle {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            color: #fff !important;
+        }
+
+        .glass-badge {
+            background: rgba(255, 255, 255, 0.15) !important;
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+            color: #fff !important;
+            letter-spacing: 0.5px;
+        }
+
+        .glow-btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3) !important;
+            border: none !important;
+            color: #111 !important;
+            font-weight: 700 !important;
+        }
+        .glow-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(13, 202, 240, 0.5) !important;
+            color: #000 !important;
+        }
+
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(5px);
+            border: 1px solid var(--glass-border) !important;
+            color: #fff !important;
+        }
+        
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.2) !important;
+            color: #fff !important;
+        }
+
+        /* Animations */
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.8);
+            animation: pulse 1.5s infinite;
+        }
+
+        @@keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.8); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(25, 135, 84, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+        }
+
+        /* Forms Override */
+        .glass-input {
+            background: rgba(0, 0, 0, 0.25) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            color: #fff !important;
+            transition: all 0.3s ease;
+        }
+        
+        .glass-input:focus {
+            background: rgba(0, 0, 0, 0.4) !important;
+            box-shadow: 0 0 15px rgba(13, 202, 240, 0.5) !important;
+            border-color: rgba(13, 202, 240, 0.8) !important;
+            color: #fff !important;
+        }
+        
+        .form-floating > label {
+            color: rgba(255, 255, 255, 0.7) !important;
+        }
+        
+        .form-floating > .form-control:focus ~ label,
+        .form-floating > .form-control:not(:placeholder-shown) ~ label,
+        .form-floating > .form-select ~ label {
+            color: #0dcaf0 !important;
+            background: transparent !important;
+            transform: scale(.85) translateY(-.5rem) translateX(.15rem);
+            font-weight: 600;
+        }
+
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.4) !important;
+        }
+
+        select option {
+            background-color: #0d2754;
+            color: #fff;
+        }
+
+        .custom-switch:checked {
+            background-color: #0dcaf0 !important;
+            border-color: #0dcaf0 !important;
+            box-shadow: 0 0 15px rgba(13, 202, 240, 0.6) !important;
+        }
+        
+        .letter-spacing-1 { letter-spacing: 1px; }
+
+        /* General text fix */
+        body, h1, h2, h3, h4, h5, h6, p, td, th, span, div, a {
+            text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body class="theme-bg text-light">
+    <script>
+        // Apply theme immediately on load to prevent flash
+        if (localStorage.getItem('app-theme') === 'light') {
+            document.body.classList.add('light-theme');
+        }
+    </script>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark glass-navbar mb-4 sticky-top">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold text-white fs-4" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-display me-2 text-info"></i>Akıllı Sınıf
+                </a>
+                <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-end">
+                    <ul class="navbar-nav">
+                        <li class="nav-item mx-2">
+                            <a class="nav-link text-white nav-hover" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        </li>
+                        <li class="nav-item mx-2">
+                            <a class="nav-link text-white nav-hover" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+                        </li>
+                        <li class="nav-item dropdown ms-2 position-relative d-flex align-items-center me-3" id="notificationDropdown">
+                            <a class="nav-link text-white" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="padding: 0.5rem 0.2rem;">
+                                <i class="bi bi-bell fs-5" style="filter: drop-shadow(0 0 2px rgba(255,255,255,0.5));"></i>
+                                <!-- Kırmızı Bildirim Noktası (JavaScript ile aktif edilecek) -->
+                                <span class="position-absolute top-25 start-100 translate-middle p-1 bg-danger border border-light rounded-circle notification-dot d-none" style="margin-top: 10px; margin-left: -5px;">
+                                    <span class="visually-hidden">Yeni bildirimler</span>
+                                </span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end glass-card p-2 shadow-lg" style="width: 320px; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.2) !important;">
+                                <li><h6 class="dropdown-header text-white-50 border-bottom border-light border-opacity-10 pb-2 mb-2">Bildirimler</h6></li>
+                                <div id="notificationList" style="max-height: 250px; overflow-y: auto;">
+                                    <li><span class="dropdown-item text-white-50 small text-center"><i class="bi bi-check-circle me-1 text-success"></i>Tüm sınıflar normal değerlerde.</span></li>
+                                </div>
+                            </ul>
+                        </li>
+                        <li class="nav-item ms-md-2 mt-2 mt-md-0 d-flex align-items-center">
+                            <button id="themeToggleBtn" class="btn btn-sm btn-outline-light rounded-pill px-3 shadow-sm d-flex align-items-center" onclick="toggleTheme()" style="backdrop-filter: blur(5px); transition: all 0.3s ease;">
+                                <i class="bi bi-brightness-high-fill me-2" id="themeIcon"></i> <span id="themeText">Aydınlık</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container main-container mb-5">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer text-white-50 text-center py-4 mt-auto glass-footer">
+        <div class="container">
+            &copy; 2026 - Akıllı Sınıf Projesi - <a asp-area="" asp-controller="Home" asp-action="Privacy" class="text-info text-decoration-none">Gizlilik Politikası</a>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    
+    <!-- Premium UI Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        function toggleTheme() {
+            const body = document.body;
+            const isLight = body.classList.toggle('light-theme');
+            localStorage.setItem('app-theme', isLight ? 'light' : 'dark');
+            updateThemeButton(isLight);
+            
+            // Eğer Chart.js grafikleri varsa, tema değişince onları da güncelle (tetikleme)
+            if(typeof window.updateChartsTheme === 'function') {
+                window.updateChartsTheme(isLight);
+            }
+        }
+
+        function updateThemeButton(isLight) {
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeText');
+            const btn = document.getElementById('themeToggleBtn');
+            
+            if (icon && text && btn) {
+                if (isLight) {
+                    icon.className = 'bi bi-moon-stars-fill me-2 text-dark';
+                    text.innerText = 'Karanlık';
+                    btn.classList.remove('btn-outline-light');
+                    btn.classList.add('btn-outline-dark');
+                    btn.classList.add('shadow-sm');
+                } else {
+                    icon.className = 'bi bi-brightness-high-fill me-2 text-warning';
+                    text.innerText = 'Aydınlık';
+                    btn.classList.remove('btn-outline-dark');
+                    btn.classList.add('btn-outline-light');
+                }
+            }
+        }
+
+        // Initialize button state
+        document.addEventListener('DOMContentLoaded', () => {
+            const isLight = document.body.classList.contains('light-theme');
+            updateThemeButton(isLight);
+        });
+    </script>
+    
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
